@@ -177,21 +177,8 @@ if($redis) {
 
 
 
-// This is basically the same as the click code in index.js.
-// Just build the url for the frame based on our own url.
-if (count($_GET) == 0) {
-  $iframe = 'overview.php';
-} else {
-  $iframe = substr($_SERVER['REQUEST_URI'], strpos($_SERVER['REQUEST_URI'], '?') + 1);
-
-  if (strpos($iframe, '//') === 0 || strpos($iframe, 'http') === 0) {
-    $iframe = 'overview.php';
-  } else if (strpos($iframe, '&') !== false) {
-    $iframe = substr_replace($iframe, '.php?', strpos($iframe, '&'), 1);
-  } else {
-    $iframe .= '.php';
-  }
-}
+// Build the frame URL from an allowed internal page and the remaining parameters.
+$iframe = get_iframe_url(isset($_SERVER['QUERY_STRING']) ? $_SERVER['QUERY_STRING'] : '');
 
 
 

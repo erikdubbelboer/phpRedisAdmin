@@ -3,8 +3,10 @@ require __DIR__ . '/../vendor/autoload.php';
 
 define('PHPREDIS_ADMIN_PATH', dirname(__DIR__));
 
+require_once PHPREDIS_ADMIN_PATH . '/includes/functions.inc.php';
+
 if (session_status() !== PHP_SESSION_DISABLED) {
-  session_start();
+  session_start(session_cookie_options());
 
   if (isset($_SESSION['phpredisadmin_csrf'])) {
     $csrfToken = $_SESSION['phpredisadmin_csrf'];
@@ -36,7 +38,6 @@ if (!isset($config['login']) && empty($config['login_as_acl_auth']) && empty($co
   die('Authentication is required. Configure login credentials or explicitly set allow_no_auth for an isolated development instance.');
 }
 
-require_once PHPREDIS_ADMIN_PATH . '/includes/functions.inc.php';
 require_once PHPREDIS_ADMIN_PATH . '/includes/page.inc.php';
 
 if (isset($config['login'])) {

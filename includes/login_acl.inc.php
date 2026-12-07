@@ -69,7 +69,7 @@ function authCookie()
         ];
 
         if (authCheck($login)) {
-            setcookie('phpRedisAdminLogin', $login['username'] . ':' . $login['password']);
+            set_cookie('phpRedisAdminLogin', $login['username'] . ':' . $login['password']);
             // This should be an absolute URL, but that's a bit of a pain to generate; this will work
             header("Location: index.php");
             die();

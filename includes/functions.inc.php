@@ -297,6 +297,51 @@ function encodeOrDecode($action, $key, $data) {
   return $data;
 }
 
+function get_iframe_url($query) {
+  $parts = explode('&', $query, 2);
+  $pages = array('overview', 'info', 'export', 'import', 'edit', 'view', 'rename', 'ttl');
+
+  // Match the entire page name so URL schemes and paths cannot become a frame source.
+  if (!in_array($parts[0], $pages, true)) {
+    return 'overview.php';
+  }
+
+  return $parts[0].'.php'.(isset($parts[1]) ? '?'.$parts[1] : '');
+}
+
+function is_https() {
+  return (!empty($_SERVER['HTTPS']) && strtolower($_SERVER['HTTPS']) !== 'off') ||
+    (isset($_SERVER['HTTP_X_FORWARDED_PROTO']) && strtolower($_SERVER['HTTP_X_FORWARDED_PROTO']) === 'https');
+}
+
+// Hide cookies from scripts and cross-site requests.
+function set_cookie($name, $value, $expires = 0) {
+  if (PHP_VERSION_ID < 70300) {
+    return setcookie($name, $value, $expires, '', '', is_https(), true);
+  }
+
+  return setcookie($name, $value, array(
+    'expires'  => $expires,
+    'secure'   => is_https(),
+    'httponly' => true,
+    'samesite' => 'Lax'
+  ));
+}
+
+function session_cookie_options() {
+  $options = array('cookie_httponly' => true);
+
+  // Only tighten settings, so a stricter php.ini keeps applying.
+  if (is_https()) {
+    $options['cookie_secure'] = true;
+  }
+  if (PHP_VERSION_ID >= 70300 && !ini_get('session.cookie_samesite')) {
+    $options['cookie_samesite'] = 'Lax';
+  }
+
+  return $options;
+}
+
 function getRelativePath($base) {
   return substr($_SERVER['REQUEST_URI'], strpos($_SERVER['REQUEST_URI'], $base));
 }

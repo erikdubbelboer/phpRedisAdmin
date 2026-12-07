@@ -228,7 +228,7 @@ function authCookie()
             if ($_POST['password'] === $userData['password']) {
                 // Correct username & password. Set cookie and redirect to home page
                 $cookieValue = $_POST['username'] . ':' . $generateCookieHash($_POST['username']);
-                setcookie('phpRedisAdminLogin', $cookieValue);
+                set_cookie('phpRedisAdminLogin', $cookieValue);
 
                 // This should be an absolute URL, but that's a bit of a pain to generate; this will work
                 header("Location: index.php");

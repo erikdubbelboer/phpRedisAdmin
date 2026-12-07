@@ -5,7 +5,7 @@ global $redis, $config, $csrfToken, $server;
 
 if (!empty($config['cookie_auth'])) {
     // Cookie-based auth
-    setcookie('phpRedisAdminLogin', '', 1);
+    set_cookie('phpRedisAdminLogin', '', 1);
     header("Location: login.php");
     die();
 } else if (isset($config['login_as_acl_auth'])) {
