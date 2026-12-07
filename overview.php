@@ -86,7 +86,7 @@ require 'includes/header.inc.php';
 
   <table>
 
-  <tr><td><div>Redis version:</div></td><td><div><?php echo $info[$i]['Server']['redis_version']?></div></td></tr>
+  <tr><td><div>Redis version:</div></td><td><div><?php echo format_html($info[$i]['Server']['redis_version'])?></div></td></tr>
 
   <tr><td><div>Keys:</div></td><td><div><?php echo $info[$i]['size']?></div></td></tr>
 
@@ -95,7 +95,7 @@ require 'includes/header.inc.php';
   <tr><td><div>Uptime:</div></td><td><div><?php echo format_time($info[$i]['Server']['uptime_in_seconds'])?></div></td></tr>
 
   <?php if(isset($info[$i]['username'])): ?>
-  <tr><td><div>Username:</div></td><td><div><?php echo ($info[$i]['username'])?></div></td></tr>
+  <tr><td><div>Username:</div></td><td><div><?php echo format_html($info[$i]['username'])?></div></td></tr>
   <?php endif ?>
 
   <tr><td><div>Last save:</div></td><td><div>

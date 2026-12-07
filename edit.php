@@ -98,7 +98,7 @@ if (isset($_POST['type'], $_POST['key'], $_POST['value'])) {
     require 'includes/header.inc.php';
 
     ?>
-    <script>
+    <script nonce="<?php echo $cspNonce; ?>">
     top.location.href = top.location.pathname+'?view&s=<?php echo $server['id']?>&d=<?php echo $server['db']?>&key=<?php echo urlencode($_POST['key'])?>';
     </script>
     <?php
@@ -108,7 +108,7 @@ if (isset($_POST['type'], $_POST['key'], $_POST['value'])) {
     require 'includes/header.inc.php';
     ?>
     <div class="exception">
-      <h3><?php echo $th->getMessage() ?></h3>
+      <h3><?php echo format_html($th->getMessage()) ?></h3>
     </div>
     <?php
     require 'includes/footer.inc.php';

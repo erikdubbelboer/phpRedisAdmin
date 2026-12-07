@@ -309,6 +309,17 @@ function get_iframe_url($query) {
   return $parts[0].'.php'.(isset($parts[1]) ? '?'.$parts[1] : '');
 }
 
+// Accept only plain digits, so values like "1.0" can't miss the server lookup.
+function parse_index($value) {
+  return is_string($value) && ctype_digit($value) ? (int)$value : null;
+}
+
+function send_security_headers($nonce) {
+  header('X-Content-Type-Options: nosniff');
+  header('X-Frame-Options: sameorigin');
+  header("Content-Security-Policy: default-src 'self'; script-src 'self' 'nonce-$nonce'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'");
+}
+
 function is_https() {
   return (!empty($_SERVER['HTTPS']) && strtolower($_SERVER['HTTPS']) !== 'off') ||
     (isset($_SERVER['HTTP_X_FORWARDED_PROTO']) && strtolower($_SERVER['HTTP_X_FORWARDED_PROTO']) === 'https');

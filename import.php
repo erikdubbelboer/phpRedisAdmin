@@ -96,7 +96,7 @@ if (isset($_POST['commands'])) {
   require 'includes/header.inc.php';
 
   ?>
-  <script>
+  <script nonce="<?php echo $cspNonce; ?>">
   top.location.href = top.location.pathname+'?overview&s=<?php echo $server['id']?>&d=<?php echo $server['db']?>';
   </script>
   <?php

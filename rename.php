@@ -22,7 +22,7 @@ if (isset($_POST['old'], $_POST['key'])) {
   require 'includes/header.inc.php';
 
   ?>
-  <script>
+  <script nonce="<?php echo $cspNonce; ?>">
   top.location.href = top.location.pathname+'?view&s=<?php echo $server['id']?>&d=<?php echo $server['db']?>&key=<?php echo urlencode($_POST['key'])?>';
   </script>
   <?php

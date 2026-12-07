@@ -4,7 +4,6 @@ $version = '1-1-2';
 
 header('Content-Type: text/html; charset=utf-8');
 header('Cache-Control: private');
-header('X-Frame-Options: sameorigin');
 
 ?><!DOCTYPE html>
 <html lang=en>
@@ -36,7 +35,7 @@ header('X-Frame-Options: sameorigin');
 <script src="js/<?php echo $js; ?>.js?v<?=$version?>"></script>
 <?php } ?>
 
-<script>
+<script nonce="<?php echo $cspNonce; ?>">
 phpRedisAdmin_csrfToken = '<?php echo $csrfToken; ?>';
 </script>
 

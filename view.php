@@ -29,7 +29,7 @@ try {
 } catch (\Predis\Response\ServerException $th) {
   ?>
   <div class="exception">
-    <h3><?php echo $th->getMessage() ?></h3>
+    <h3><?php echo format_html($th->getMessage()) ?></h3>
   </div>
   <?php
 }
@@ -150,7 +150,7 @@ if (($count_elements_page !== false) && in_array($type, array('hash', 'list', 's
     $lpm1       = $lastpage - 1;
     $adjacents  = 3;
     $pagination = '<div style="width: inherit; word-wrap: break-word;">';
-    $url        = preg_replace('/&page=(\d+)/i', '', getRelativePath('view.php'));
+    $url        = format_html(preg_replace('/&page=(\d+)/i', '', getRelativePath('view.php')));
 
     if ($page_num_request > 1) $pagination .= "<a href=\"$url&page=$prev\">&#8592;</a>&nbsp;"; else
         $pagination .= "&#8592;&nbsp;";

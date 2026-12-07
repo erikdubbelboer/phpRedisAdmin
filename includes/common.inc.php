@@ -5,6 +5,9 @@ define('PHPREDIS_ADMIN_PATH', dirname(__DIR__));
 
 require_once PHPREDIS_ADMIN_PATH . '/includes/functions.inc.php';
 
+$cspNonce = bin2hex(random_bytes(16));
+send_security_headers($cspNonce);
+
 if (session_status() !== PHP_SESSION_DISABLED) {
   session_start(session_cookie_options());
 
@@ -51,8 +54,14 @@ if (isset($login['servers'])) {
   $i = 0;
 }
 
-if (isset($_GET['s']) && is_numeric($_GET['s']) && ($_GET['s'] < count($config['servers']))) {
-  $i = $_GET['s'];
+$requestedServer = isset($_GET['s']) ? parse_index($_GET['s']) : null;
+if ($requestedServer !== null && isset($config['servers'][$requestedServer])) {
+  $i = $requestedServer;
+}
+
+// A missing entry would make Predis fall back to an unauthenticated localhost connection.
+if (!isset($config['servers'][$i])) {
+  die('Unknown server.');
 }
 
 $server            = $config['servers'][$i];
@@ -75,11 +84,8 @@ if (isset($login, $login['servers'])) {
 
 
 if (!isset($server['db'])) {
-  if (isset($_GET['d']) && is_numeric($_GET['d'])) {
-    $server['db'] = $_GET['d'];
-  } else {
-    $server['db'] = 0;
-  }
+  $requestedDb = isset($_GET['d']) ? parse_index($_GET['d']) : null;
+  $server['db'] = $requestedDb !== null ? $requestedDb : 0;
 }
 
 
