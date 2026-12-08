@@ -108,9 +108,9 @@ $(function() {
 
   $('#database').change(function(e) {
     // always show overview when switching db, only keep vars s and d (whatever we are doing (show/edit key) won't be valid on new db)
+    // Take the server from the selector: the URL has no s= after e.g. ?overview, and match() would return null
     const base = location.href.split('?', 1)[0];
-    const s = location.href.match(/s=[0-9]*/);
-    location.href = base + '?overview&' + s + '&d=' + e.target.value;
+    location.href = base + '?overview&s=' + $('#server').val() + '&d=' + e.target.value;
   });
 
 
