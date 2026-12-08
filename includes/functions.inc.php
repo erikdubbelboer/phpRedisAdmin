@@ -301,12 +301,15 @@ function get_iframe_url($query) {
   $parts = explode('&', $query, 2);
   $pages = array('overview', 'info', 'export', 'import', 'edit', 'view', 'rename', 'ttl');
 
+  // Proxies that rebuild the query string (e.g. with http_build_query) turn ?view&s=0 into ?view=&s=0.
+  $page = substr($parts[0], -1) === '=' ? substr($parts[0], 0, -1) : $parts[0];
+
   // Match the entire page name so URL schemes and paths cannot become a frame source.
-  if (!in_array($parts[0], $pages, true)) {
+  if (!in_array($page, $pages, true)) {
     return 'overview.php';
   }
 
-  return $parts[0].'.php'.(isset($parts[1]) ? '?'.$parts[1] : '');
+  return $page.'.php'.(isset($parts[1]) ? '?'.$parts[1] : '');
 }
 
 // Accept only plain digits, so values like "1.0" can't miss the server lookup.
