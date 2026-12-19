@@ -3,13 +3,26 @@
 require_once 'includes/common.inc.php';
 global $redis, $config, $csrfToken, $server;
 
+// Undo redis_cli_escape() from export.php. Also understands the addslashes()
+// style used by older exports: \\ \" \' and \0.
+function redis_cli_unescape($s) {
+  return preg_replace_callback('/\\\\(x[0-9a-fA-F]{2}|.)/s', function ($m) {
+    $c = $m[1];
+    if (strlen($c) == 3) {
+      return chr(hexdec(substr($c, 1)));
+    }
+
+    return strtr($c, array('n' => "\n", 'r' => "\r", 't' => "\t", 'a' => "\x07", 'b' => "\x08", '0' => "\0"));
+  }, $s);
+}
+
 // This mess could need some cleanup!
 if (isset($_POST['commands'])) {
   // Append some spaces at the end to make sure we always have enough arguments for the last function.
   $commands = str_getcsv(str_replace(array("\r", "\n"), array('', ' '), $_POST['commands']).'    ', ' ', '"', '\\');
 
   foreach ($commands as &$command) {
-    $command = stripslashes($command);
+    $command = redis_cli_unescape($command);
   }
   unset($command);
 

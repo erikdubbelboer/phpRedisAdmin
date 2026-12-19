@@ -8,6 +8,15 @@ if (isset($_GET['key'])) {
   require_key_in_server_filter($_GET['key']);
 }
 
+// Escape a string for use inside a double quoted redis-cli argument.
+// Quotes, backslashes and control characters (including CR and LF, which would
+// otherwise end the command line) are escaped.
+function redis_cli_escape($s) {
+  return preg_replace_callback('/[\\\\"\x00-\x1f\x7f]/', function ($m) {
+    return $m[0] === '\\' || $m[0] === '"' ? '\\' . $m[0] : sprintf('\\x%02x', ord($m[0]));
+  }, $s);
+}
+
 // Export to redis-cli commands
 function export_redis($key, $filter = false, $transform = false) {
 
@@ -23,7 +32,7 @@ function export_redis($key, $filter = false, $transform = false) {
 
   // String
   if ($type == 'string') {
-    echo 'SET "',addslashes($outputKey),'" "',addslashes($redis->get($key)),'"',PHP_EOL;
+    echo 'SET "',redis_cli_escape($outputKey),'" "',redis_cli_escape($redis->get($key)),'"',PHP_EOL;
   }
 
   // Hash
@@ -31,7 +40,7 @@ function export_redis($key, $filter = false, $transform = false) {
     $values = $redis->hGetAll($key);
 
     foreach ($values as $k => $v) {
-      echo 'HSET "',addslashes($outputKey),'" "',addslashes($k),'" "',addslashes($v),'"',PHP_EOL;
+      echo 'HSET "',redis_cli_escape($outputKey),'" "',redis_cli_escape($k),'" "',redis_cli_escape($v),'"',PHP_EOL;
     }
   }
 
@@ -40,7 +49,7 @@ function export_redis($key, $filter = false, $transform = false) {
     $size = $redis->lLen($key);
 
     for ($i = 0; $i < $size; ++$i) {
-      echo 'RPUSH "',addslashes($outputKey),'" "',addslashes($redis->lIndex($key, $i)),'"',PHP_EOL;
+      echo 'RPUSH "',redis_cli_escape($outputKey),'" "',redis_cli_escape($redis->lIndex($key, $i)),'"',PHP_EOL;
     }
   }
 
@@ -49,7 +58,7 @@ function export_redis($key, $filter = false, $transform = false) {
     $values = $redis->sMembers($key);
 
     foreach ($values as $v) {
-      echo 'SADD "',addslashes($outputKey),'" "',addslashes($v),'"',PHP_EOL;
+      echo 'SADD "',redis_cli_escape($outputKey),'" "',redis_cli_escape($v),'"',PHP_EOL;
     }
   }
 
@@ -60,7 +69,7 @@ function export_redis($key, $filter = false, $transform = false) {
     foreach ($values as $v) {
       $s = $redis->zScore($key, $v);
 
-      echo 'ZADD "',addslashes($outputKey),'" ',$s,' "',addslashes($v),'"',PHP_EOL;
+      echo 'ZADD "',redis_cli_escape($outputKey),'" ',$s,' "',redis_cli_escape($v),'"',PHP_EOL;
     }
   }
 }
