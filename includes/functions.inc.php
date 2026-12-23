@@ -15,6 +15,23 @@ function format_html($str) {
 }
 
 
+// Keeps the hash fields whose name contains $filter, ignoring ASCII case.
+function filter_hash_fields($values, $filter) {
+  if ($filter === '') {
+    return $values;
+  }
+
+  $matches = array();
+  foreach ($values as $field => $value) {
+    if (stripos((string)$field, $filter) !== false) {
+      $matches[$field] = $value;
+    }
+  }
+
+  return $matches;
+}
+
+
 function input_convert($str) {
   global $server;
 
