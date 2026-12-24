@@ -3,6 +3,14 @@
 require_once 'includes/common.inc.php';
 global $redis, $config, $csrfToken, $server;
 
+// The field filter form sends the key percent-encoded, because its UTF-8 page
+// cannot submit the raw bytes of a key stored in another encoding.
+if (isset($_GET['encoded_key']) && is_string($_GET['encoded_key'])) {
+  $field = isset($_GET['field']) && is_string($_GET['field']) ? $_GET['field'] : '';
+  header('Location: view.php?s=' . $server['id'] . '&d=' . $server['db'] . '&key=' . urlencode(rawurldecode($_GET['encoded_key'])) . '&field=' . urlencode($field));
+  die;
+}
+
 if (isset($_GET['key'])) {
   require_key_in_server_filter($_GET['key']);
 }
@@ -80,6 +88,8 @@ switch ($type) {
     }
     $size = count($values);
     ksort($values);
+    $field_filter = isset($_GET['field']) && is_string($_GET['field']) ? input_convert($_GET['field']) : '';
+    $values = filter_hash_fields($values, $field_filter);
     break;
 
   case 'list':
@@ -107,6 +117,9 @@ switch ($type) {
     $size = -1;
 }
   
+// Number of rows to page through; lower than $size when hash fields are filtered.
+$rows = isset($values) ? count($values) : $size;
+
 if (isset($values) && ($count_elements_page !== false)) {
   $values = array_slice($values, $count_elements_page * ($page_num_request - 1), $count_elements_page,true);
 }
@@ -133,6 +146,10 @@ if ($type == 'string') {
 } else {
     echo " items";
 }
+
+if ($rows < $size) {
+    echo " ($rows matching)";
+}
 ?>
 </div></td></tr>
 
@@ -143,10 +160,10 @@ if ($type == 'string') {
 
 
 // Build pagination div.
-if (($count_elements_page !== false) && in_array($type, array('hash', 'list', 'set', 'zset')) && ($size > $count_elements_page)) {
+if (($count_elements_page !== false) && in_array($type, array('hash', 'list', 'set', 'zset')) && ($rows > $count_elements_page)) {
     $prev       = $page_num_request - 1;
     $next       = $page_num_request + 1;
-    $lastpage   = ceil($size / $count_elements_page);
+    $lastpage   = ceil($rows / $count_elements_page);
     $lpm1       = $lastpage - 1;
     $adjacents  = 3;
     $pagination = '<div style="width: inherit; word-wrap: break-word;">';
@@ -218,6 +235,14 @@ if ($type == 'string') { ?>
 
 // Hash
 else if ($type == 'hash') { ?>
+
+<form action="view.php" method="get">
+  <input type="hidden" name="s" value="<?php echo $server['id']?>">
+  <input type="hidden" name="d" value="<?php echo $server['db']?>">
+  <input type="hidden" name="encoded_key" value="<?php echo rawurlencode($_GET['key'])?>">
+  <input type="search" name="field" size="30" value="<?php echo format_html($field_filter)?>" placeholder="filter fields by name" aria-label="Filter fields by name">
+  <input type="submit" value="Filter">
+</form>
 
 <table>
 <tr><th><div>Key</div></th><th><div>Value</div></th><th><div>&nbsp;</div></th><th><div>&nbsp;</div></th></tr>
