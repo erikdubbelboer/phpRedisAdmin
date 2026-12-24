@@ -3,6 +3,14 @@
 require_once 'includes/common.inc.php';
 global $redis, $config, $csrfToken, $server;
 
+// The field filter form sends the key percent-encoded, because its UTF-8 page
+// cannot submit the raw bytes of a key stored in another encoding.
+if (isset($_GET['encoded_key']) && is_string($_GET['encoded_key'])) {
+  $field = isset($_GET['field']) && is_string($_GET['field']) ? $_GET['field'] : '';
+  header('Location: view.php?s=' . $server['id'] . '&d=' . $server['db'] . '&key=' . urlencode(rawurldecode($_GET['encoded_key'])) . '&field=' . urlencode($field));
+  die;
+}
+
 if (isset($_GET['key'])) {
   require_key_in_server_filter($_GET['key']);
 }
@@ -80,7 +88,7 @@ switch ($type) {
     }
     $size = count($values);
     ksort($values);
-    $field_filter = isset($_GET['field']) && is_string($_GET['field']) ? $_GET['field'] : '';
+    $field_filter = isset($_GET['field']) && is_string($_GET['field']) ? input_convert($_GET['field']) : '';
     $values = filter_hash_fields($values, $field_filter);
     break;
 
@@ -231,7 +239,7 @@ else if ($type == 'hash') { ?>
 <form action="view.php" method="get">
   <input type="hidden" name="s" value="<?php echo $server['id']?>">
   <input type="hidden" name="d" value="<?php echo $server['db']?>">
-  <input type="hidden" name="key" value="<?php echo format_html($_GET['key'])?>">
+  <input type="hidden" name="encoded_key" value="<?php echo rawurlencode($_GET['key'])?>">
   <input type="search" name="field" size="30" value="<?php echo format_html($field_filter)?>" placeholder="filter fields by name" aria-label="Filter fields by name">
   <input type="submit" value="Filter">
 </form>
