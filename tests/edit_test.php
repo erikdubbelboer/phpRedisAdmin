@@ -50,6 +50,24 @@ $cases = array(
     array('value' => "a\nc"), array('SMEMBERS', $key), array("a\nc")),
   array('zset score with \n', array('ZADD', $key, '1', "a\nb"), 'type=zset&score=1&value=a%0Ab',
     array('score' => '2'), array('ZRANGE', $key, '0', '-1', 'WITHSCORES'), array("a\nb", '2')),
+
+  // Only the edited member may change, not one that looks the same in the form.
+  array('set with \r', array('SADD', $key, "a\rb", "a\nb"), 'type=set&value=a%0Db',
+    array('value' => 'c'), array('SORT', $key, 'ALPHA'), array("a\nb", 'c')),
+  array('set unchanged', array('SADD', $key, "a\rb", "a\nb"), 'type=set&value=a%0Db',
+    array(), array('SORT', $key, 'ALPHA'), array("a\nb", "a\rb")),
+  array('set with mixed line breaks unchanged', array('SADD', $key, "a\r\nb\nc"), 'type=set&value=a%0D%0Ab%0Ac',
+    array(), array('SMEMBERS', $key), array("a\r\nb\nc")),
+  array('set 1 to 01', array('SADD', $key, '1'), 'type=set&value=1',
+    array('value' => '01'), array('SMEMBERS', $key), array('01')),
+  array('set add', array('SADD', $key, ''), 'type=set',
+    array('value' => 'new'), array('SORT', $key, 'ALPHA'), array('', 'new')),
+  array('zset with \r', array('ZADD', $key, '1', "a\rb", '1', "a\nb"), 'type=zset&score=1&value=a%0Db',
+    array('value' => 'c'), array('ZRANGE', $key, '0', '-1', 'WITHSCORES'), array("a\nb", '1', 'c', '1')),
+  array('zset score with \r', array('ZADD', $key, '1', "a\rb", '1', "a\nb"), 'type=zset&score=1&value=a%0Db',
+    array('score' => '2'), array('ZRANGE', $key, '0', '-1', 'WITHSCORES'), array("a\nb", '1', "a\rb", '2')),
+  array('zset add', array('ZADD', $key, '1', ''), 'type=zset',
+    array('score' => '2', 'value' => 'new'), array('ZRANGE', $key, '0', '-1', 'WITHSCORES'), array('', '1', 'new', '2')),
 );
 
 // A copy of the app, so the real config.inc.php is left alone.

@@ -28,13 +28,12 @@ if (isset($_POST['type'], $_POST['key'], $_POST['value'])) {
     die('ERROR: Your key is to long (max length is '.$config['maxkeylen'].')');
   }
 
-  // Browsers send every line break as \r\n, undo that unless the value already contained \r\n.
+  // Browsers send the line breaks of both fields as \r\n, so they are only the same when the value wasn't edited.
+  $unchanged = isset($_POST['oldvalue']) && ($_POST['value'] === $_POST['oldvalue']);
+
+  // Undo the \r\n unless the value already contained \r\n.
   if (empty($_POST['crlf'])) {
-    foreach (array('value', 'oldvalue') as $field) {
-      if (isset($_POST[$field])) {
-        $_POST[$field] = str_replace("\r\n", "\n", $_POST[$field]);
-      }
-    }
+    $_POST['value'] = str_replace("\r\n", "\n", $_POST['value']);
   }
 
   $key   = input_convert($_POST['key']);
@@ -44,6 +43,15 @@ if (isset($_POST['type'], $_POST['key'], $_POST['value'])) {
 
   if ($value === false || is_null($value)) {
     die('ERROR: could not encode value');
+  }
+
+  // The Set or ZSet member that is edited. The url has it exactly as it is in Redis, the form doesn't.
+  $member = null;
+  if ($edit && in_array($_GET['type'], array('set', 'zset'))) {
+    $member = $_GET['value'];
+    if ($unchanged) {
+      $value = $member;
+    }
   }
 
   try {
@@ -90,9 +98,11 @@ if (isset($_POST['type'], $_POST['key'], $_POST['value'])) {
 
     // Set
     else if ($_POST['type'] == 'set') {
-      if ($_POST['value'] != $_POST['oldvalue']) {
+      if ($value !== $member) {
         // The only way to edit a Set value is to add it and remove the old value.
-        $redis->sRem($key, encodeOrDecode('save', $key, input_convert($_POST['oldvalue'])));
+        if ($member !== null) {
+          $redis->sRem($key, $member);
+        }
         $redis->sAdd($key, $value);
       }
     }
@@ -100,7 +110,9 @@ if (isset($_POST['type'], $_POST['key'], $_POST['value'])) {
     // ZSet
     else if (($_POST['type'] == 'zset') && isset($_POST['score']) && is_numeric($_POST['score'])) {
       // The only way to edit a ZSet value is to add it and remove the old value.
-      $redis->zRem($key, encodeOrDecode('save', $key, input_convert($_POST['oldvalue'])));
+      if ($member !== null && $value !== $member) {
+        $redis->zRem($key, $member);
+      }
       $redis->zAdd($key, input_convert($_POST['score']), $value);
     }
 
