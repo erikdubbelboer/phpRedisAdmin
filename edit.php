@@ -38,6 +38,9 @@ if (isset($_POST['type'], $_POST['key'], $_POST['value'])) {
   }
 
   try {
+    // SET drops the TTL, and so does removing the only element before adding the new one.
+    $ttl = $edit ? $redis->pttl($key) : -1;
+
     // String
     if ($_POST['type'] == 'string') {
       $redis->set($key, $value);
@@ -90,6 +93,10 @@ if (isset($_POST['type'], $_POST['key'], $_POST['value'])) {
       // The only way to edit a ZSet value is to add it and remove the old value.
       $redis->zRem($key, encodeOrDecode('save', $key, input_convert($_POST['oldvalue'])));
       $redis->zAdd($key, input_convert($_POST['score']), $value);
+    }
+
+    if ($ttl >= 0) {
+      $redis->pexpire($key, $ttl);
     }
 
 
