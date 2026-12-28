@@ -28,6 +28,15 @@ if (isset($_POST['type'], $_POST['key'], $_POST['value'])) {
     die('ERROR: Your key is to long (max length is '.$config['maxkeylen'].')');
   }
 
+  // Browsers send every line break as \r\n, undo that unless the value already contained \r\n.
+  if (empty($_POST['crlf'])) {
+    foreach (array('value', 'oldvalue') as $field) {
+      if (isset($_POST[$field])) {
+        $_POST[$field] = str_replace("\r\n", "\n", $_POST[$field]);
+      }
+    }
+  }
+
   $key   = input_convert($_POST['key']);
   require_key_in_server_filter($key);
   $value = input_convert($_POST['value']);
@@ -162,6 +171,9 @@ $page['js'][]  = 'frame';
 
 require 'includes/header.inc.php';
 
+// The form has a line break right after <textarea>. Browsers skip that one, otherwise they would skip the first one of the value.
+$html = format_html($value);
+
 ?>
 <h2><?php echo $edit ? 'Edit' : 'Add'?></h2>
 <form action="<?php echo format_html(getRelativePath('edit.php'))?>" method="post">
@@ -200,10 +212,14 @@ require 'includes/header.inc.php';
 
 <p>
 <label for="value">Value:</label>
-<textarea name="value" id="value" cols="80" rows="20"><?php echo format_html($value)?></textarea>
+<textarea name="value" id="value" cols="80" rows="20">
+<?php echo $html?></textarea>
 </p>
 
-<input type="hidden" name="oldvalue" value="<?php echo format_html($value)?>">
+<input type="hidden" name="oldvalue" value="<?php echo $html?>">
+<?php if (strpos($html, "\r\n") !== false) { ?>
+<input type="hidden" name="crlf" value="1">
+<?php } ?>
 
 <input type="submit" class="button" value="<?php echo $edit ? 'Edit' : 'Add'?>">
 

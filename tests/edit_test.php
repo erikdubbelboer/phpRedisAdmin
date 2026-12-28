@@ -1,6 +1,6 @@
 <?php
 
-// Submits the edit form the way a browser does, against a live Redis, and checks that the TTL survives.
+// Submits the edit form the way a browser does, against a live Redis, and checks the saved value and that the TTL survives.
 // Redis is REDIS_HOST:REDIS_PORT (default 127.0.0.1:16379); skipped when unreachable.
 
 require_once dirname(__DIR__) . '/vendor/autoload.php';
@@ -36,6 +36,20 @@ $cases = array(
     array('value' => 'new'), array('ZRANGE', $key, '0', '-1', 'WITHSCORES'), array('new', '1')),
   array('zset score', array('ZADD', $key, '1', 'old'), 'type=zset&score=1&value=old',
     array('score' => '2'), array('ZRANGE', $key, '0', '-1', 'WITHSCORES'), array('old', '2')),
+
+  // Line breaks have to stay the way they are.
+  array('string with \n', array('SET', $key, "\na\nb\n"), 'type=string',
+    array(), array('GET', $key), "\na\nb\n"),
+  array('string with \r\n', array('SET', $key, "\r\na\r\nb"), 'type=string',
+    array(), array('GET', $key), "\r\na\r\nb"),
+  array('hash value with \n', array('HSET', $key, 'field', "a\nb"), 'type=hash&hkey=field',
+    array('value' => "a\nc"), array('HGETALL', $key), array('field', "a\nc")),
+  array('list with \n', array('RPUSH', $key, "a\nb"), 'type=list&index=0',
+    array('value' => "a\nc"), array('LRANGE', $key, '0', '-1'), array("a\nc")),
+  array('set with \n', array('SADD', $key, "a\nb"), 'type=set&value=a%0Ab',
+    array('value' => "a\nc"), array('SMEMBERS', $key), array("a\nc")),
+  array('zset score with \n', array('ZADD', $key, '1', "a\nb"), 'type=zset&score=1&value=a%0Ab',
+    array('score' => '2'), array('ZRANGE', $key, '0', '-1', 'WITHSCORES'), array("a\nb", '2')),
 );
 
 // A copy of the app, so the real config.inc.php is left alone.
@@ -75,16 +89,18 @@ foreach ($cases as $case) {
 
     // Send back every field of the form together with the changes.
     preg_match('/<option value="(\w+)"\s+selected/', $page, $type);
-    preg_match('/<textarea [^>]*>(.*?)<\/textarea>/s', $page, $value);
+    preg_match('/<textarea [^>]*>(?:\r\n|\n)?(.*?)<\/textarea>/s', $page, $value);
     preg_match_all('/<input type="(?:hidden|text)" name="([^"]*)"[^>]*? value="([^"]*)"/', $page, $inputs, PREG_SET_ORDER);
     $post = array('type' => $type[1], 'value' => html_entity_decode($value[1], ENT_QUOTES, 'utf-8'));
     foreach ($inputs as $input) {
       $post[$input[1]] = html_entity_decode($input[2], ENT_QUOTES, 'utf-8');
     }
+    // Browsers skip the first line break of a textarea and send all others as \r\n.
+    $post = preg_replace('/\r\n|\r|\n/', "\r\n", array_merge($post, $changes));
     file_get_contents($url, false, stream_context_create(array('http' => array(
       'method'  => 'POST',
       'header'  => "Content-Type: application/x-www-form-urlencoded\r\nCookie: $cookie[1]",
-      'content' => http_build_query(array_merge($post, $changes)),
+      'content' => http_build_query($post),
     ))));
 
     $result = $redis->executeRaw($read);
