@@ -18,9 +18,11 @@ fclose($fp);
 
 $redis  = new Predis\Client("tcp://$host:$port");
 $key    = 'phpra-test:ttl';
+$json   = 'phpra-test:json';
 $failed = 0;
 
 // [name, command that creates the key, edit.php parameters, changed form fields, command that reads the key, expected].
+// Without parameters the first edit link of view.php is used.
 $cases = array(
   array('string', array('SET', $key, 'old'), 'type=string',
     array('value' => 'new'), array('GET', $key), 'new'),
@@ -68,20 +70,33 @@ $cases = array(
     array('score' => '2'), array('ZRANGE', $key, '0', '-1', 'WITHSCORES'), array("a\nb", '1', "a\rb", '2')),
   array('zset add', array('ZADD', $key, '1', ''), 'type=zset',
     array('score' => '2', 'value' => 'new'), array('ZRANGE', $key, '0', '-1', 'WITHSCORES'), array('', '1', 'new', '2')),
+
+  // The form has the decoded value, the member in Redis is encoded.
+  array('set with serialization', array('SADD', $json, '{"a":1}'), null,
+    array('value' => '{"a":2}'), array('SMEMBERS', $json), array('{"a":2}')),
+  array('zset with serialization', array('ZADD', $json, '1', '{"a":1}'), null,
+    array('value' => '{"a":2}'), array('ZRANGE', $json, '0', '-1', 'WITHSCORES'), array('{"a":2}', '1')),
+  array('zset score with serialization', array('ZADD', $json, '1', '{ "a": 1 }'), null,
+    array('score' => '2'), array('ZRANGE', $json, '0', '-1', 'WITHSCORES'), array('{ "a": 1 }', '2')),
 );
 
 // A copy of the app, so the real config.inc.php is left alone.
 $app = sys_get_temp_dir() . '/phpra-test-' . getmypid();
 mkdir("$app/includes", 0700, true);
-foreach (array_merge(glob("$root/includes/*.php"), array("$root/edit.php")) as $file) {
+foreach (array_merge(glob("$root/includes/*.php"), array("$root/edit.php", "$root/view.php")) as $file) {
   copy($file, $app . substr($file, strlen($root)));
 }
 symlink("$root/vendor", "$app/vendor");
 $config = array(
   'servers' => array(array('host' => $host, 'port' => $port)),
   'seperator' => ':', 'keys' => false, 'allow_no_auth' => true, 'maxkeylen' => 100,
+  'count_elements_page' => 100,
 );
-file_put_contents("$app/includes/config.inc.php", '<?php $config = ' . var_export($config, true) . ';');
+file_put_contents("$app/includes/config.inc.php", '<?php $config = ' . var_export($config, true) . ";
+\$config['servers'][0]['serialization'] = array('*:json' => array(
+  'save' => function(\$data) { return json_encode(json_decode(\$data)); },
+  'load' => function(\$data) { return json_encode(json_decode(\$data), JSON_PRETTY_PRINT); },
+));");
 
 $server = proc_open(array(PHP_BINARY, '-S', $web, '-t', $app),
   array(1 => array('file', '/dev/null', 'w'), 2 => array('file', '/dev/null', 'w')), $pipes);
@@ -91,6 +106,7 @@ for ($try = 0; $try < 50 && !($fp = @fsockopen('tcp://' . $web)); ++$try) {
 
 foreach ($cases as $case) {
   list($name, $create, $params, $changes, $read, $expected) = $case;
+  $key = $create[1];
 
   foreach (array(-1, 1000) as $ttl) {
     $redis->del($key);
@@ -99,7 +115,12 @@ foreach ($cases as $case) {
       $redis->expire($key, $ttl);
     }
 
-    $url  = "http://$web/edit.php?s=0&d=0&key=" . urlencode($key) . '&' . $params;
+    if ($params === null) {
+      preg_match('/"(edit\.php[^"]*)"/', file_get_contents("http://$web/view.php?s=0&d=0&key=" . urlencode($key)), $link);
+      $url = "http://$web/" . html_entity_decode($link[1]);
+    } else {
+      $url = "http://$web/edit.php?s=0&d=0&key=" . urlencode($key) . '&' . $params;
+    }
     $fp   = fopen($url, 'r');
     $page = stream_get_contents($fp);
     $meta = stream_get_meta_data($fp);
@@ -132,9 +153,9 @@ foreach ($cases as $case) {
 
 proc_terminate($server);
 proc_close($server);
-$redis->del($key);
+$redis->del('phpra-test:ttl', $json);
 unlink("$app/vendor");
-array_map('unlink', array_merge(glob("$app/includes/*"), array("$app/edit.php")));
+array_map('unlink', array_merge(glob("$app/includes/*"), glob("$app/*.php")));
 rmdir("$app/includes");
 rmdir($app);
 
